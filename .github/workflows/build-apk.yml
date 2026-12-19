@@ -1,0 +1,68 @@
+name: APK বিল্ড
+
+on:
+  workflow_dispatch:          # GitHub > Actions > "APK বিল্ড" > Run workflow
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/build-apk.yml']
+
+permissions:
+  contents: write             # Release-এ APK আপলোডের জন্য
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Capacitor ইনস্টল
+        run: npm install --no-audit --no-fund
+
+      - name: সাইটের URL থেকে কনফিগ তৈরি
+        run: node scripts/make-config.js
+
+      - name: Android প্রজেক্ট তৈরি
+        run: npx cap add android
+
+      - name: আইকন বসানো
+        run: |
+          pip install --quiet pillow
+          python3 scripts/make-icons.py
+
+      - name: সাইনিং কী (প্রতিবার একই, যাতে নতুন APK পুরনোর ওপর ইনস্টল হয়)
+        run: |
+          mkdir -p ~/.android
+          cp keystore/debug.keystore ~/.android/debug.keystore
+
+      - name: APK বিল্ড
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: APK-র নাম ঠিক করা
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk fuljan-school.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuljan-school-apk
+          path: mobile/fuljan-school.apk
+
+      - name: Release-এ আপলোড (সরাসরি ডাউনলোড লিংকের জন্য)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: সর্বশেষ APK
+          body: ফুলজান আদর্শ বিদ্যালয় অ্যাপ। ডাউনলোড করে ইনস্টল করুন।
+          files: mobile/fuljan-school.apk

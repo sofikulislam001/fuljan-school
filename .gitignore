@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.log
+mobile/android/
+mobile/node_modules/
+mobile/capacitor.config.json

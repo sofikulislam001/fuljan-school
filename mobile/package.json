@@ -1,0 +1,11 @@
+{
+  "name": "fuljan-school-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ফুলজান আদর্শ বিদ্যালয় — Android অ্যাপ (অনলাইন সাইট লোড করে, তাই সাইট আপডেট করলেই অ্যাপ আপডেট)",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}
