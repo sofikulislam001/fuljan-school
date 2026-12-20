@@ -88,7 +88,7 @@
     { icn: 'megaphone', t: 'নোটিশ', to: '/notices', c: 'c3' },
     { icn: 'images', t: 'অনুষ্ঠানের ছবি', to: '/gallery', c: 'c5' },
     { icn: 'school', t: 'স্কুল পরিচিতি', to: '/about', c: 'c1' },
-    { icn: 'graduation-cap', t: 'শিক্ষকবৃন্দ', soon: true, c: 'c4' },
+    { icn: 'graduation-cap', t: 'শিক্ষকবৃন্দ', to: '/teachers', c: 'c4' },
     { icn: 'notebook-pen', t: 'ভর্তি আবেদন', soon: true, c: 'c2' },
     { icn: 'phone', t: 'যোগাযোগ', to: '/about', c: 'c6' },
   ];
@@ -180,6 +180,18 @@
         h('div', { class: 'nmeta' }, h('span', { class: 'badge' + (n.category === 'urgent' ? ' r' : '') }, CAT[n.category] || 'সাধারণ'), h('small', {}, fmtDate(n.created_at))),
         h('b', {}, n.title), n.body ? h('p', {}, n.body) : null))
         : h('div', { class: 'card empty' }, 'এখনো কোনো নোটিশ নেই'));
+  }
+
+  // ---------- শিক্ষকবৃন্দ ----------
+  async function pageTeachers() {
+    page('/', { slim: true }, skeleton(4, 80));
+    let d; try { d = await api('/public/teachers'); } catch { return page('/', { slim: true }, retry(pageTeachers)); }
+    page('/', { slim: true }, h('h2', { class: 'page' }, ic('graduation-cap'), 'শিক্ষকবৃন্দ'),
+      d.teachers.length ? h('div', { class: 'tgrid' }, d.teachers.map((t) => h('div', { class: 'card tcard' },
+        h('div', { class: 'avatar big' }, t.has_photo ? h('img', { src: '/api/public/teacher-photo/' + t.id, alt: t.name, loading: 'lazy' }) : ic('user-round')),
+        h('b', {}, t.name), t.designation ? h('span', { class: 'badge' }, t.designation) : null,
+        t.subject ? h('small', {}, 'বিষয়: ' + t.subject) : null, t.qualification ? h('small', {}, t.qualification) : null)))
+        : h('div', { class: 'card empty' }, 'শিক্ষকদের তথ্য শীঘ্রই যুক্ত হবে'));
   }
 
   // ---------- স্কুল পরিচিতি ----------
@@ -283,6 +295,7 @@
     if (p === '/gallery') return pageGallery();
     if (p === '/notices') return pageNotices();
     if (p === '/about') return pageAbout();
+    if (p === '/teachers') return pageTeachers();
     if (p === '/login') return pageLogin();
     if (p === '/me') return pageMe();
     if (p.startsWith('/me/')) return pageSection(p.slice(4));

@@ -24,7 +24,7 @@ app.use(helmet({
 const origins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 app.use(cors(origins.length ? { origin: origins } : { origin: false }));
 // ছবি আপলোডের রুটে বড় বডি (ক্লায়েন্ট ছবি ছোট করে পাঠায়); Vercel-এর সীমা ~৪.৫MB
-app.use(['/api/media', '/api/students'], express.json({ limit: '3mb' }));
+app.use(['/api/media', '/api/students', '/api/teachers'], express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (req, res) => res.json({ ok: true })); // Render ঘুম ভাঙানো/মনিটরিং
@@ -36,6 +36,11 @@ app.use('/api/public', media.publicRouter);   // লগইন ছাড়াই
 app.use('/api/media', media.adminRouter);     // অ্যাডমিন: ছবি আপলোড/ক্রম/মোছা
 app.use('/api/settings', require('./routes/settings'));
 app.use('/api/students', require('./routes/students'));
+const teachers = require('./routes/teachers');
+app.use('/api/public', teachers.publicRouter);
+app.use('/api/teachers', teachers.router);
+app.use('/api/notices', require('./routes/notices'));
+app.use('/api/attendance', require('./routes/attendance'));
 app.use('/api/me', require('./routes/me'));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'পাওয়া যায়নি' }));

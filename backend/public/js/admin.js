@@ -27,19 +27,19 @@
   const NAV = [
     { id: 'dashboard', icon: 'layout-dashboard', label: 'ড্যাশবোর্ড' },
     { id: 'students', icon: 'graduation-cap', label: 'শিক্ষার্থী' },
+    { id: 'attendance', icon: 'calendar-check', label: 'উপস্থিতি' },
+    { id: 'notices', icon: 'megaphone', label: 'নোটিশ' },
+    { id: 'teachers', icon: 'users', label: 'শিক্ষক', admin: true },
     { id: 'media', icon: 'images', label: 'ব্যানার ও ছবি', admin: true },
     { id: 'school', icon: 'school', label: 'স্কুলের তথ্য', admin: true },
     { id: 'admission', icon: 'notebook-pen', label: 'ভর্তি', soon: true },
-    { id: 'attendance', icon: 'calendar-check', label: 'উপস্থিতি', soon: true },
-    { id: 'teachers', icon: 'users', label: 'শিক্ষক', soon: true },
     { id: 'exams', icon: 'chart-column', label: 'পরীক্ষা ও ফলাফল', soon: true },
     { id: 'admit', icon: 'id-card', label: 'অ্যাডমিট কার্ড', soon: true },
     { id: 'certs', icon: 'award', label: 'সার্টিফিকেট', soon: true },
-    { id: 'notices', icon: 'megaphone', label: 'নোটিশ', soon: true },
     { id: 'fees', icon: 'wallet', label: 'ফি ও হিসাব', soon: true },
     { id: 'account', icon: 'settings', label: 'আমার অ্যাকাউন্ট' },
   ];
-  const BOTTOM = ['dashboard', 'students', 'media', 'account'];
+  const BOTTOM = ['dashboard', 'students', 'attendance', 'notices'];
 
   function shell(page, body) {
     const items = NAV.filter((n) => me.role === 'admin' || !n.admin);
@@ -53,8 +53,14 @@
       h('img', { src: LOGO, alt: '' }), h('div', { class: 't' }, title || SCHOOL), h('span', { class: 'who' }, me.name),
       h('button', { onclick: () => { api.store.token = null; me = null; showLogin(); } }, ic('log-out'), 'লগআউট'));
     const bottom = h('nav', { class: 'bottomnav admin-bottom' }, BOTTOM.map((id) => NAV.find((x) => x.id === id)).filter((n) => me.role === 'admin' || !n.admin)
-      .map((n) => h('a', { href: '#/' + n.id, class: n.id === page ? 'active' : '' }, ic(n.icon), n.label)));
+      .map((n) => h('a', { href: '#/' + n.id, class: n.id === page ? 'active' : '' }, ic(n.icon), n.label)),
+      h('a', { href: '#/more', class: BOTTOM.includes(page) ? '' : 'active', onclick: (e) => { e.preventDefault(); moreSheet(items); } }, ic('layers'), 'আরও'));
     mount(h('div', { class: 'shell' }, side, h('div', { class: 'main' }, top, h('main', { class: 'content page-in' }, body)), bottom));
+  }
+  function moreSheet(items) {
+    const bg = sheet('সব মেনু', h('div', { class: 'moregrid' }, items.map((n) => n.soon
+      ? h('div', { class: 'mi soon' }, ic(n.icon), n.label, h('em', {}, 'শীঘ্রই'))
+      : h('a', { class: 'mi', href: '#/' + n.id, onclick: () => bg.close() }, ic(n.icon), n.label))));
   }
   const loading = () => skeleton(4, 70);
 
@@ -246,6 +252,125 @@
     const bg = sheet(s ? 'শিক্ষার্থীর তথ্য' : 'নতুন শিক্ষার্থী', form);
   }
 
+
+  // ================= নোটিশ =================
+  async function pageNotices() {
+    shell('notices', loading());
+    const { notices } = await api('/notices');
+    const isAdmin = me.role === 'admin';
+    shell('notices', h('div', {},
+      h('h2', { class: 'page' }, ic('megaphone'), 'নোটিশ'),
+      h('div', { class: 'toolbar' }, h('button', { class: 'btn', onclick: () => noticeForm(null) }, ic('plus'), 'নতুন নোটিশ'),
+        h('small', { class: 'empty' }, 'নোটিশ দিলেই ইউজার অ্যাপের লাল টিকারে চলে আসে')),
+      notices.length ? notices.map((n) => h('div', { class: 'card notice-row' + (n.category === 'urgent' ? ' urgent' : '') },
+        h('div', { class: 'nmeta' }, h('span', { class: 'badge' + (n.category === 'urgent' ? ' r' : '') }, CAT_BN[n.category]), h('small', {}, fmtDateTime(n.created_at))),
+        h('b', {}, n.title), n.body ? h('p', { class: 'empty' }, n.body) : null,
+        h('div', { class: 'toolbar', style: 'margin:10px 0 0' }, h('button', { class: 'btn ghost sm', onclick: () => noticeForm(n) }, ic('pencil'), 'সম্পাদনা'),
+          isAdmin ? h('button', { class: 'btn danger sm', onclick: async () => { if (!confirm('নোটিশটি মুছে ফেলবেন?')) return; try { await api('/notices/' + n.id, { method: 'DELETE' }); pageNotices(); } catch (e) { alert(e.message); } } }, ic('trash-2'), 'মুছুন') : null)))
+        : h('div', { class: 'card empty' }, 'এখনো কোনো নোটিশ নেই')));
+  }
+  function noticeForm(n) {
+    const msg = msgBox();
+    const title = h('input', { class: 'in', value: n ? n.title : '', maxlength: 200, placeholder: 'যেমন: বার্ষিক পরীক্ষা শুরু ২৫ ডিসেম্বর' });
+    const cat = h('select', { class: 'in' }, Object.entries(CAT_BN).map(([k, v]) => h('option', { value: k }, v))); cat.value = n ? n.category : 'general';
+    const body = h('textarea', { class: 'in', rows: 5, maxlength: 5000, placeholder: 'বিস্তারিত (ঐচ্ছিক)' }, n && n.body || '');
+    const save = h('button', { class: 'btn block', type: 'submit' }, ic('check'), n ? 'সংরক্ষণ' : 'প্রকাশ করুন');
+    const bg = sheet(n ? 'নোটিশ সম্পাদনা' : 'নতুন নোটিশ', h('form', { onsubmit: async (e) => {
+      e.preventDefault(); msg.set(''); save.disabled = true;
+      try { await api(n ? '/notices/' + n.id : '/notices', { method: n ? 'PATCH' : 'POST', body: { title: title.value, category: cat.value, body: body.value } }); bg.close(); pageNotices(); }
+      catch (err) { msg.set(err.message); save.disabled = false; }
+    } }, h('label', { class: 'f' }, 'শিরোনাম *'), title, h('label', { class: 'f' }, 'ধরন'), cat, h('label', { class: 'f' }, 'বিবরণ'), body, save, msg));
+  }
+
+  // ================= উপস্থিতি =================
+  const todayStr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+  async function pageAttendance() {
+    shell('attendance', loading());
+    const classes = await getClasses();
+    const cls = h('select', { class: 'in', onchange: load }, h('option', { value: '' }, 'শ্রেণি বেছে নিন'), classes.map((c) => h('option', { value: c.id }, c.name)));
+    const date = h('input', { class: 'in', type: 'date', value: todayStr(), max: todayStr(), onchange: load });
+    const box = h('div', {}), msg = msgBox();
+    shell('attendance', h('div', {}, h('h2', { class: 'page' }, ic('calendar-check'), 'উপস্থিতি'),
+      h('div', { class: 'row2' }, h('div', {}, cls), h('div', {}, date)), box));
+    let state = {};
+    async function load() {
+      if (!cls.value) return box.replaceChildren();
+      box.replaceChildren(skeleton(5, 62));
+      try {
+        const d = await api(`/attendance?class_id=${cls.value}&date=${date.value}`);
+        state = {}; d.students.forEach((s) => { state[s.id] = s.status || 'present'; });
+        draw(d.students, d.students.some((s) => s.status));
+      } catch (e) { box.replaceChildren(h('div', { class: 'msg err' }, e.message)); }
+    }
+    function draw(students, already) {
+      const count = h('div', { class: 'att-count' });
+      const upd = () => { const v = Object.values(state); count.replaceChildren(h('span', { class: 'badge g' }, 'উপস্থিত ' + bn(v.filter((x) => x === 'present').length)), h('span', { class: 'badge r' }, 'অনুপস্থিত ' + bn(v.filter((x) => x === 'absent').length)), h('span', { class: 'badge a' }, 'ছুটি ' + bn(v.filter((x) => x === 'leave').length))); };
+      const OPT = [['present', 'উপস্থিত'], ['absent', 'অনুপস্থিত'], ['leave', 'ছুটি']];
+      const rows = students.map((s) => {
+        const btns = OPT.map(([k, l]) => h('button', { type: 'button', class: 'seg-b ' + k + (state[s.id] === k ? ' on' : ''), onclick: () => { state[s.id] = k; btns.forEach((b, i) => b.classList.toggle('on', OPT[i][0] === k)); upd(); } }, l));
+        return h('div', { class: 'att-row' }, h('span', { class: 'roll' }, bn(s.roll)), h('b', { class: 'an' }, s.name), h('div', { class: 'seg' }, btns));
+      });
+      const save = h('button', { class: 'btn green block', onclick: async () => {
+        msg.set(''); save.disabled = true;
+        try { const r = await api('/attendance', { method: 'POST', body: { class_id: cls.value, date: date.value, records: Object.entries(state).map(([student_id, status]) => ({ student_id, status })) } }); msg.set(`${bn(r.saved)} জনের উপস্থিতি সংরক্ষণ হয়েছে`, true); }
+        catch (e) { msg.set(e.message); }
+        save.disabled = false;
+      } }, ic('check'), 'উপস্থিতি সংরক্ষণ করুন');
+      box.replaceChildren(
+        students.length ? h('div', {}, already ? h('div', { class: 'msg ok', style: 'margin:0 0 10px' }, ic('info'), h('span', {}, 'এই তারিখের উপস্থিতি আগে নেওয়া হয়েছে, বদলে আবার সংরক্ষণ করা যাবে।')) : null,
+          h('div', { class: 'toolbar' }, count, h('button', { class: 'btn ghost sm', onclick: () => { students.forEach((s) => { state[s.id] = 'present'; }); draw(students, already); } }, ic('check'), 'সবাইকে উপস্থিত')),
+          rows, save, msg) : h('div', { class: 'card empty' }, 'এই শ্রেণিতে কোনো শিক্ষার্থী নেই'));
+      upd();
+    }
+  }
+
+  // ================= শিক্ষক =================
+  async function pageTeachers() {
+    shell('teachers', loading());
+    const { teachers } = await api('/teachers');
+    shell('teachers', h('div', {},
+      h('h2', { class: 'page' }, ic('users'), 'শিক্ষক'),
+      h('div', { class: 'toolbar' }, h('button', { class: 'btn', onclick: () => teacherForm(null) }, ic('user-plus'), 'নতুন শিক্ষক'), h('small', { class: 'empty' }, 'সক্রিয় শিক্ষকরা ইউজার অ্যাপের "শিক্ষকবৃন্দ" পেজে দেখা যায়')),
+      teachers.length ? teachers.map((t) => {
+        const av = h('div', { class: 'avatar' }, ic('user-round'));
+        if (t.has_photo) { const im = h('img', { alt: '' }); av.replaceChildren(im); api.img(im, `/teachers/${t.id}/photo`); }
+        return h('div', { class: 'srow', onclick: () => teacherForm(t) }, av,
+          h('div', { class: 'sm' }, h('b', {}, t.name), h('small', {}, [t.designation, t.subject].filter(Boolean).join(' • ') || '—')),
+          h('span', { class: 'badge ' + (t.active ? 'g' : 'r') }, t.active ? 'সক্রিয়' : 'নিষ্ক্রিয়'));
+      }) : h('div', { class: 'card empty' }, 'এখনো কোনো শিক্ষক যোগ হয়নি')));
+  }
+  function teacherForm(t) {
+    const msg = msgBox();
+    const inp = (k, ph, x = {}) => h('input', { class: 'in', value: (t && t[k]) || '', placeholder: ph || '', ...x });
+    const name = inp('name', 'শিক্ষকের নাম', { maxlength: 100 }), desig = inp('designation', 'যেমন: প্রধান শিক্ষক'), subj = inp('subject', 'যেমন: গণিত'), qual = inp('qualification', 'যেমন: বি.এস.সি, বি.এড'),
+      phone = inp('phone', '০১XXXXXXXXX', { inputmode: 'tel' }), email = inp('email', 'ইমেইল'), addr = inp('address', 'ঠিকানা');
+    const active = h('select', { class: 'in' }, h('option', { value: '1' }, 'সক্রিয়'), h('option', { value: '0' }, 'নিষ্ক্রিয়')); active.value = !t || t.active ? '1' : '0';
+    const uname = h('input', { class: 'in', placeholder: 'ইংরেজি ইউজারনেম (যেমন: rahim.sir)', autocapitalize: 'none', value: t && t.username || '' });
+    if (t && t.username) uname.disabled = true;
+    const pass = h('input', { class: 'in', type: 'password', placeholder: t && t.username ? 'নতুন পাসওয়ার্ড (বদলাতে চাইলে)' : 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)', autocomplete: 'new-password' });
+    let photo;
+    const av = h('div', { class: 'avatar' }, ic('user-round'));
+    if (t && t.has_photo) { const im = h('img', { alt: '' }); av.replaceChildren(im); api.img(im, `/teachers/${t.id}/photo`); }
+    const file = h('input', { type: 'file', accept: 'image/*', class: 'hidden', onchange: async () => { try { photo = await compressImage(file.files[0], 480, 0.8); av.replaceChildren(h('img', { src: photo, alt: '' })); } catch (e) { msg.set(e.message); } } });
+    const L = (l, n) => h('div', {}, h('label', { class: 'f' }, l), n);
+    const save = h('button', { class: 'btn block', type: 'submit' }, ic('check'), t ? 'সংরক্ষণ' : 'শিক্ষক যোগ করুন');
+    const form = h('form', { onsubmit: async (e) => {
+      e.preventDefault(); msg.set(''); save.disabled = true;
+      const body = { name: name.value, designation: desig.value, subject: subj.value, qualification: qual.value, phone: phone.value, email: email.value, address: addr.value, active: active.value === '1', password: pass.value };
+      if (!(t && t.username)) body.username = uname.value;
+      if (photo !== undefined) body.photo = photo;
+      try { await api(t ? '/teachers/' + t.id : '/teachers', { method: t ? 'PATCH' : 'POST', body }); bg.close(); pageTeachers(); }
+      catch (err) { msg.set(err.message); save.disabled = false; }
+    } },
+      h('div', { class: 'photo-pick' }, av, h('div', { style: 'display:grid;gap:6px' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => file.click() }, ic('camera'), 'ছবি বেছে নিন'),
+        t && t.has_photo ? h('button', { type: 'button', class: 'btn danger sm', onclick: () => { photo = ''; av.replaceChildren(ic('user-round')); } }, ic('trash-2'), 'ছবি সরান') : null), file),
+      L('নাম *', name), L('পদবি', desig), h('div', { class: 'row2' }, L('বিষয়', subj), L('অবস্থা', active)), L('শিক্ষাগত যোগ্যতা', qual), L('মোবাইল (গোপন থাকে)', phone), L('ইমেইল', email), L('ঠিকানা', addr),
+      h('h3', { style: 'margin:18px 0 0;font-size:16px;display:flex;gap:8px;align-items:center' }, ic('key-round'), 'অ্যাডমিন প্যানেলে লগইন (ঐচ্ছিক)'),
+      h('div', { class: 'empty', style: 'font-size:13px' }, 'দিলে শিক্ষক নিজে উপস্থিতি নিতে ও নোটিশ দিতে পারবেন।'), L('ইউজারনেম', uname), L('পাসওয়ার্ড', pass), save, msg);
+    if (t) form.append(h('button', { type: 'button', class: 'btn danger block', onclick: async () => { if (!confirm(`"${t.name}" কে মুছে ফেলবেন?`)) return; try { await api('/teachers/' + t.id, { method: 'DELETE' }); bg.close(); pageTeachers(); } catch (e) { msg.set(e.message); } } }, ic('trash-2'), 'মুছে ফেলুন'));
+    const bg = sheet(t ? 'শিক্ষকের তথ্য' : 'নতুন শিক্ষক', form);
+  }
+
   // ================= আমার অ্যাকাউন্ট =================
   function pageAccount() {
     const msg = msgBox();
@@ -269,6 +394,9 @@
     try {
       if (page === 'account') pageAccount();
       else if (page === 'students') await pageStudents();
+      else if (page === 'attendance') await pageAttendance();
+      else if (page === 'notices') await pageNotices();
+      else if (page === 'teachers' && me.role === 'admin') await pageTeachers();
       else if (page === 'media' && me.role === 'admin') await pageMedia();
       else if (page === 'school' && me.role === 'admin') await pageSchool();
       else await pageDashboard();

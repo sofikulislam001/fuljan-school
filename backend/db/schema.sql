@@ -266,3 +266,9 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.tablename);
   END LOOP;
 END $$;
+
+-- শিক্ষক: ছবি, বিষয়, ক্রম (পাবলিক "শিক্ষকবৃন্দ" পেজের জন্য)
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS photo_data BYTEA;
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS photo_mime TEXT;
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS subject TEXT;
+ALTER TABLE teachers ADD COLUMN IF NOT EXISTS sort_order INT NOT NULL DEFAULT 0;
