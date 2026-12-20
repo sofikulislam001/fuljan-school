@@ -23,12 +23,18 @@ app.use(helmet({
 
 const origins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 app.use(cors(origins.length ? { origin: origins } : { origin: false }));
+// ছবি আপলোডের রুটে বড় বডি (ক্লায়েন্ট ছবি ছোট করে পাঠায়); Vercel-এর সীমা ~৪.৫MB
+app.use('/api/media', express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (req, res) => res.json({ ok: true })); // Render ঘুম ভাঙানো/মনিটরিং
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/dashboard', require('./routes/dashboard'));
+const media = require('./routes/media');
+app.use('/api/public', media.publicRouter);   // লগইন ছাড়াই: হোম, ছবি, নোটিশ
+app.use('/api/media', media.adminRouter);     // অ্যাডমিন: ছবি আপলোড/ক্রম/মোছা
+app.use('/api/settings', require('./routes/settings'));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'পাওয়া যায়নি' }));
 
@@ -36,6 +42,7 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'পাওয়া 
 // লোগো/ছবি ক্যাশ থাকে, তাই ডেটা কম খরচ হয়।
 app.use(express.static(path.join(__dirname, '..', 'public'), {
   etag: true,
+  extensions: ['html'],   // /admin → admin.html
   setHeaders(res, filePath) {
     if (/\.(html|js|css)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
     else res.setHeader('Cache-Control', 'public, max-age=86400');
@@ -44,6 +51,7 @@ app.use(express.static(path.join(__dirname, '..', 'public'), {
 
 // async route-এর এরর ধরার জন্য
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'ছবির সাইজ অনেক বড়' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'অনুরোধের ফরম্যাট ঠিক নয়' });
   console.error(err);
   res.status(500).json({ error: 'সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন' });

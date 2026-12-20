@@ -235,6 +235,21 @@ CREATE TABLE IF NOT EXISTS activity_log (
 );
 CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_log(created_at DESC);
 
+CREATE TABLE IF NOT EXISTS media (            -- হোম পেজের ব্যানার ও অনুষ্ঠানের ছবি (ক্লায়েন্টে ছোট করা JPEG)
+  id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  kind       TEXT NOT NULL CHECK (kind IN ('banner','gallery')),
+  title      TEXT,
+  caption    TEXT,
+  mime       TEXT NOT NULL,
+  data       BYTEA NOT NULL,
+  size       INT NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  active     BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_media_kind ON media(kind, active, sort_order, id DESC);
+
 -- নিরাপত্তা: Supabase-এর পাবলিক API (anon key) দিয়ে যেন কেউ টেবিল না পড়তে পারে।
 -- আমাদের সার্ভার সরাসরি postgres ইউজারে যুক্ত হয়, তাই RLS তার কাজে বাধা দেয় না।
 DO $$
