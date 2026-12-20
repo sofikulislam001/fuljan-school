@@ -26,6 +26,15 @@
     if (me && photoUrl) a.replaceChildren(h('img', { src: photoUrl, alt: '' }));
     return a;
   };
+  // সরকারি সাইটের মতো লাল নোটিশ-টিকার (ডানে→বামে চলে, চাপলে নোটিশ পেজ)
+  function ticker() {
+    const list = (home && home.notices) || [];
+    if (!list.length) return null;
+    const items = list.map((n) => h('span', { class: 'tk-i' + (n.category === 'urgent' ? ' urg' : '') }, ic('megaphone'), n.title));
+    const dur = Math.max(14, list.reduce((a, n) => a + n.title.length, 0) * 0.32);
+    const track = h('div', { class: 'tk-track', style: `animation-duration:${dur}s` }, items, items.map((x) => x.cloneNode(true)));
+    return h('a', { class: 'ticker', href: '#/notices', 'aria-label': 'সর্বশেষ নোটিশ' }, h('span', { class: 'tk-l' }, h('i', { class: 'live' }), 'নোটিশ'), h('div', { class: 'tk-w' }, track));
+  }
   function page(active, { hero, slim, pull } = {}, ...content) {
     const s = (home && home.school) || {};
     const head = h('header', { class: 'uhead' + (slim ? ' slim' : '') },
@@ -35,7 +44,8 @@
     const items = [['/', 'house', 'হোম'], ['/notices', 'megaphone', 'নোটিশ'], ['/gallery', 'images', 'ছবি'], [me ? '/me' : '/login', me ? 'user-round' : 'log-in', me ? 'আমার তথ্য' : 'লগইন']];
     const nav = h('nav', { class: 'bottomnav' }, items.map(([to, icn, l]) =>
       h('a', { href: '#' + to, class: to === active ? 'active' : '' }, ic(icn), l)));
-    mount(head, h('main', { class: 'uapp' + (pull ? ' pull' : '') }, hero || null, ...content), nav);
+    const tk = slim && active === '/notices' ? null : ticker();
+    mount(tk, head, h('main', { class: 'uapp' + (pull ? ' pull' : '') }, hero || null, ...content), nav);
   }
   const retry = (fn) => h('div', { class: 'card empty' }, ic('wifi-off', 'big'),
     h('div', { style: 'margin:8px 0' }, 'তথ্য আনা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'),
@@ -90,7 +100,8 @@
     { icn: 'award', t: 'সার্টিফিকেট', k: 'certificate', c: 'c5', soon: true },
     { icn: 'wallet', t: 'ফি ও পেমেন্ট', k: 'fees', c: 'c6', soon: true },
   ];
-  const tile = (x, onclick) => h('button', { class: 'tile' + (x.soon ? ' soon' : '') + (x.lock ? ' lock' : ''), onclick: x.soon ? () => toast('এই অংশটি শীঘ্রই যুক্ত হবে') : onclick },
+  let ti = 0;
+  const tile = (x, onclick) => h('button', { style: `--i:${ti++ % 9}`, class: 'tile' + (x.soon ? ' soon' : '') + (x.lock ? ' lock' : ''), onclick: x.soon ? () => toast('এই অংশটি শীঘ্রই যুক্ত হবে') : onclick },
     h('span', { class: 'ti ' + x.c }, ic(x.icn)), x.t, x.soon ? h('em', {}, 'শীঘ্রই') : null, x.lock ? ic('lock', 'lk') : null);
   function toast(t) {
     const el = h('div', { style: 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#111c3a;color:#fff;padding:10px 18px;border-radius:999px;z-index:70;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)' }, t);
@@ -99,7 +110,7 @@
 
   // ---------- হোম ----------
   function renderHome() {
-    const s = home.school;
+    const s = home.school; ti = 0;
     const greet = me
       ? h('a', { class: 'card greet', href: '#/me', style: 'text-decoration:none;color:inherit' }, avatar(),
           h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'g1' }, 'স্বাগতম, ' + me.name), h('div', { class: 'g2' }, 'আপনার তথ্য দেখুন')), ic('chevron-right'))

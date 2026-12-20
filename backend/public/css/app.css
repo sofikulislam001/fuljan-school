@@ -75,7 +75,7 @@ input.in:focus, select.in:focus, textarea.in:focus { border-color: var(--p); box
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* ================= ইউজার অ্যাপ ================= */
-.uhead { background: linear-gradient(160deg, #2a63ee 0%, var(--p-dark) 70%); color: #fff; padding: calc(12px + var(--safe-t)) 16px 64px; }
+.uhead { background: linear-gradient(160deg, #2a63ee 0%, var(--p-dark) 70%); color: #fff; padding: 14px 16px 64px; }
 .uhead.slim { padding-bottom: 18px; }
 .utop { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 720px; margin: 0 auto; }
 .ubrand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; min-width: 0; }
@@ -85,7 +85,7 @@ input.in:focus, select.in:focus, textarea.in:focus { border-color: var(--p); box
 .ubtn { color: #fff; text-decoration: none; background: rgba(255, 255, 255, .16); width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; border: 0; flex-shrink: 0; overflow: hidden; }
 .ubtn img { width: 100%; height: 100%; object-fit: cover; }
 .uapp { max-width: 720px; margin: 0 auto; padding: 0 14px calc(96px + var(--safe-b)); }
-.uapp.pull { margin-top: -50px; }
+.uapp.pull { margin-top: -44px; }
 .uhead.slim + .uapp { padding-top: 6px; }
 .uapp h2.page { font-size: 21px; margin: 18px 2px 12px; display: flex; align-items: center; gap: 8px; }
 .uapp h2.page svg { color: var(--p); }
@@ -214,3 +214,61 @@ h2.page { font-size: 22px; margin: 0 0 14px; display: flex; align-items: center;
 }
 @media (min-width: 801px) { .uapp, .utop { max-width: 760px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* ================= ইউজার অ্যাপ: আরও জীবন্ত, বাস্তব ও দ্রুত অনুভূতি ================= */
+.uhead { position: relative; overflow: hidden; }
+.uhead::before, .uhead::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; }
+.uhead::before { width: 260px; height: 260px; right: -80px; top: -120px; background: radial-gradient(circle, rgba(43, 179, 243, .55), transparent 65%); animation: float 9s ease-in-out infinite; }
+.uhead::after { width: 200px; height: 200px; left: -70px; bottom: -110px; background: radial-gradient(circle, rgba(255, 255, 255, .18), transparent 65%); animation: float 11s ease-in-out infinite reverse; }
+.utop { position: relative; z-index: 1; }
+@keyframes float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-16px, 14px); } }
+
+/* লাল নোটিশ-টিকার */
+.ticker { display: flex; align-items: stretch; background: #fff; border-bottom: 2px solid var(--red); text-decoration: none; color: var(--text); position: sticky; top: 0; z-index: 8; box-shadow: 0 2px 10px rgba(224, 56, 62, .15); padding-top: var(--safe-t); }
+.tk-l { background: linear-gradient(180deg, #ee4a50, #c92a30); color: #fff; font-weight: 700; font-size: 14px; padding: 8px 14px 8px 12px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; position: relative; z-index: 1;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%); padding-right: 22px; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.2s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .8); } 100% { box-shadow: 0 0 0 9px rgba(255, 255, 255, 0); } }
+.tk-w { overflow: hidden; flex: 1; display: flex; align-items: center; mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+.tk-track { display: flex; width: max-content; animation: tk linear infinite; will-change: transform; }
+.tk-w:active .tk-track, .ticker:hover .tk-track { animation-play-state: paused; }
+.tk-i { display: inline-flex; align-items: center; gap: 8px; padding: 0 28px 0 0; font-weight: 600; font-size: 14.5px; color: #c4262c; white-space: nowrap; }
+.tk-i svg { font-size: 15px; } .tk-i.urg { color: #a00; }
+@keyframes tk { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* হোম: স্তরে স্তরে ভেসে ওঠা, স্পর্শে সাড়া */
+.tile { animation: rise .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+.tile .ti { transition: transform .2s; } .tile:active .ti { transform: scale(.9) rotate(-4deg); }
+.tile:hover { box-shadow: 0 10px 26px rgba(27, 79, 216, .16); transform: translateY(-2px); }
+.card, .srow, .photo-grid figure { transition: box-shadow .2s, transform .15s; }
+.slides { box-shadow: 0 16px 40px rgba(15, 40, 120, .28); }
+.slide img { transform: scale(1.06); transition: transform 6s ease-out; } .slide.on img { transform: scale(1); }
+.cta { position: relative; overflow: hidden; }
+.cta::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .7) 50%, transparent 70%); transform: translateX(-120%); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
+@keyframes shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.greet, .cta { border-radius: 20px; }
+h3.sec { position: relative; padding-left: 12px; } h3.sec::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 4px; background: linear-gradient(180deg, var(--sky), var(--p)); }
+.list li, .photo-grid figure, .strip img { content-visibility: auto; }
+.photo-grid figure:active, .strip img:active { transform: scale(.97); }
+.bottomnav a { position: relative; } .bottomnav a.active svg { transform: translateY(-1px) scale(1.12); transition: transform .2s; }
+.bottomnav a:active { transform: scale(.94); }
+
+/* রেসপনসিভ: ট্যাবলেট ও ডেস্কটপ */
+@media (min-width: 640px) {
+  .uapp, .utop { max-width: 880px; }
+  .tiles { grid-template-columns: repeat(6, 1fr); }
+  .photo-grid { grid-template-columns: repeat(3, 1fr); }
+  .tile { padding: 16px 6px 14px; }
+  .tk-i { font-size: 15.5px; }
+}
+@media (min-width: 1000px) {
+  .uapp, .utop { max-width: 1040px; }
+  .photo-grid { grid-template-columns: repeat(4, 1fr); }
+  .slides { aspect-ratio: 21 / 9; }
+  .strip img { height: 150px; }
+  .bottomnav { width: 560px; }
+}
+@media (max-width: 360px) { .tiles { gap: 8px; } .tile { font-size: 12.5px; } .tk-l { font-size: 13px; padding-left: 8px; } }
+@media (hover: none) { .tile:hover { transform: none; box-shadow: var(--shadow-sm); } }
+@media (prefers-reduced-motion: reduce) { .tk-track { animation-duration: 60s !important; } .uhead::before, .uhead::after, .cta::after { animation: none; } }
