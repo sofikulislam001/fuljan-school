@@ -21,7 +21,8 @@ const config = {
     errorPath: 'offline.html',
     allowNavigation: [new URL(url).hostname],
   },
-  android: { allowMixedContent: false },
+  backgroundColor: '#0e2f8f',   // সাইট লোড হওয়ার সময় সাদা ঝলক এড়াতে
+  android: { allowMixedContent: false, backgroundColor: '#0e2f8f' },
 };
 
 fs.writeFileSync(path.join(root, 'capacitor.config.json'), JSON.stringify(config, null, 2));

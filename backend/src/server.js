@@ -24,7 +24,7 @@ app.use(helmet({
 const origins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 app.use(cors(origins.length ? { origin: origins } : { origin: false }));
 // ছবি আপলোডের রুটে বড় বডি (ক্লায়েন্ট ছবি ছোট করে পাঠায়); Vercel-এর সীমা ~৪.৫MB
-app.use('/api/media', express.json({ limit: '3mb' }));
+app.use(['/api/media', '/api/students'], express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (req, res) => res.json({ ok: true })); // Render ঘুম ভাঙানো/মনিটরিং
@@ -35,6 +35,8 @@ const media = require('./routes/media');
 app.use('/api/public', media.publicRouter);   // লগইন ছাড়াই: হোম, ছবি, নোটিশ
 app.use('/api/media', media.adminRouter);     // অ্যাডমিন: ছবি আপলোড/ক্রম/মোছা
 app.use('/api/settings', require('./routes/settings'));
+app.use('/api/students', require('./routes/students'));
+app.use('/api/me', require('./routes/me'));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'পাওয়া যায়নি' }));
 
@@ -44,7 +46,8 @@ app.use(express.static(path.join(__dirname, '..', 'public'), {
   etag: true,
   extensions: ['html'],   // /admin → admin.html
   setHeaders(res, filePath) {
-    if (/\.(html|js|css)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+    if (/\.(html|js|css)$/.test(filePath) || /sw\.js$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+    else if (/\/fonts\//.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     else res.setHeader('Cache-Control', 'public, max-age=86400');
   },
 }));

@@ -4,8 +4,9 @@ const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { query, log } = require('../db');
 const { sign, requireAuth, requireRole } = require('../middleware/auth');
+const { normPhone, toInt } = require('../phone');
 
-const ROLES = ['admin', 'teacher', 'student', 'guardian'];
+const ROLES = ['admin', 'teacher'];   // পাসওয়ার্ড-লগইন শুধু অ্যাডমিন/শিক্ষক; শিক্ষার্থী ক্লাস+রোল+ফোনে ঢোকে
 const MAX_FAILS = 5;
 const LOCK_MIN = 15;
 
@@ -24,11 +25,10 @@ const publicUser = (u) => ({
 
 // লগইন: role + username + password
 router.post('/login', limiter, async (req, res) => {
-  const { role, username, password } = req.body || {};
-  if (!ROLES.includes(role) || !username || !password)
-    return res.status(400).json({ error: 'রোল, ইউজারনেম ও পাসওয়ার্ড দিন' });
-
-  const { rows } = await query('SELECT * FROM users WHERE username=$1 AND role=$2', [String(username).trim(), role]);
+  const { username, password } = req.body || {};
+  if (!username || !password) return res.status(400).json({ error: 'ইউজারনেম ও পাসওয়ার্ড দিন' });
+  const role = 'admin/teacher';
+  const { rows } = await query("SELECT * FROM users WHERE username=$1 AND role IN ('admin','teacher')", [String(username).trim()]);
   const u = rows[0];
   const bad = () => res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড ভুল' });
 
@@ -52,6 +52,33 @@ router.post('/login', limiter, async (req, res) => {
   await query('UPDATE users SET failed_logins=0, locked_until=NULL, last_login=now() WHERE id=$1', [u.id]);
   await log(u.id, 'লগইন সফল', null, req.ip);
   res.json({ token: sign(u), user: publicUser(u) });
+});
+
+
+// ---- শিক্ষার্থী/অভিভাবক: শ্রেণি + রোল + মোবাইল নম্বর (একটাই সিস্টেম) ----
+const studentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 12, standardHeaders: true, legacyHeaders: false,
+  message: { error: 'অনেকবার চেষ্টা হয়েছে, ১৫ মিনিট পর আবার চেষ্টা করুন' },
+});
+router.post('/student-login', studentLimiter, async (req, res) => {
+  const class_id = toInt(req.body && req.body.class_id), roll = toInt(req.body && req.body.roll), phone = normPhone(req.body && req.body.phone);
+  if (!class_id || !roll || !phone) return res.status(400).json({ error: 'শ্রেণি, রোল ও সঠিক মোবাইল নম্বর দিন' });
+  const { rows } = await query(
+    "SELECT id, name FROM students WHERE class_id=$1 AND roll=$2 AND status='active' AND (phone=$3 OR guardian_phone=$3) LIMIT 1", [class_id, roll, phone]);
+  const st = rows[0];
+  if (!st) { await log(null, 'শিক্ষার্থী লগইন ব্যর্থ', `class ${class_id} roll ${roll}`, req.ip); return res.status(401).json({ error: 'তথ্য মেলেনি। শ্রেণি, রোল ও মোবাইল নম্বর আবার দেখুন' }); }
+  // ভেতরে একটি ইউজার রেকর্ড দরকার (টোকেনের জন্য); পাসওয়ার্ড অব্যবহৃত, তাই এলোমেলো
+  const uname = 'std' + st.id;
+  let u = (await query('SELECT * FROM users WHERE username=$1', [uname])).rows[0];
+  if (!u) {
+    u = (await query(
+      "INSERT INTO users (role, username, password_hash, name, student_id) VALUES ('student',$1,$2,$3,$4) ON CONFLICT (username) DO UPDATE SET name=EXCLUDED.name RETURNING *",
+      [uname, await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 8), st.name, st.id])).rows[0];
+  }
+  if (!u.active) return res.status(403).json({ error: 'অ্যাকাউন্টটি নিষ্ক্রিয়' });
+  await query('UPDATE users SET last_login=now(), name=$2 WHERE id=$1', [u.id, st.name]);
+  await log(u.id, 'শিক্ষার্থী লগইন সফল', null, req.ip);
+  res.json({ token: sign(u), user: publicUser({ ...u, name: st.name }) });
 });
 
 router.get('/me', requireAuth, (req, res) => res.json({ user: publicUser(req.user) }));

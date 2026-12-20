@@ -8,7 +8,7 @@ const secret = () => {
 };
 
 function sign(user) {
-  return jwt.sign({ uid: user.id, role: user.role }, secret(), { expiresIn: '12h' });
+  return jwt.sign({ uid: user.id, role: user.role }, secret(), { expiresIn: user.role === 'student' ? '30d' : '12h' });
 }
 
 // টোকেন যাচাই করে ডেটাবেজ থেকে সর্বশেষ ইউজার লোড করে (নিষ্ক্রিয় ইউজার সাথে সাথে আটকে যাবে)

@@ -252,6 +252,13 @@ CREATE INDEX IF NOT EXISTS idx_media_kind ON media(kind, active, sort_order, id 
 
 -- নিরাপত্তা: Supabase-এর পাবলিক API (anon key) দিয়ে যেন কেউ টেবিল না পড়তে পারে।
 -- আমাদের সার্ভার সরাসরি postgres ইউজারে যুক্ত হয়, তাই RLS তার কাজে বাধা দেয় না।
+-- শিক্ষার্থীর লগইন ফোন + ছবি (ছবি ক্লায়েন্টে ছোট করা JPEG; শুধু অনুমোদিত API দিয়ে দেখা যায়)
+ALTER TABLE students ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS photo_data BYTEA;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS photo_mime TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_students_class_roll ON students(class_id, roll) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_students_phone ON students(phone);
+
 DO $$
 DECLARE t RECORD;
 BEGIN

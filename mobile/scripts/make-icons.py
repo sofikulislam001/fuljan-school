@@ -42,4 +42,18 @@ vals = os.path.join(res, 'values')
 os.makedirs(vals, exist_ok=True)
 with open(os.path.join(vals, 'ic_launcher_background.xml'), 'w', encoding='utf-8') as f:
     f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n')
-print('✔ আইকন তৈরি হয়েছে')
+
+# লঞ্চ স্প্ল্যাশ (অ্যাপ খোলার প্রথম মুহূর্ত): নীল গ্রেডিয়েন্ট + মাঝে লোগো; ডিফল্ট Capacitor স্প্ল্যাশের জায়গায়
+import glob
+for sp in glob.glob(os.path.join(res, 'drawable*', 'splash.png')):
+    W, H = Image.open(sp).size
+    mask = Image.linear_gradient('L').resize((W, H))          # ওপর (কালো) → নিচ (সাদা)
+    bg = Image.composite(Image.new('RGB', (W, H), (0x0a, 0x21, 0x66)), Image.new('RGB', (W, H), (0x2a, 0x63, 0xee)), mask)
+    d = int(min(W, H) * 0.34)
+    lg = circle(logo, d)
+    ring = Image.new('RGBA', (d + 12, d + 12), (255, 255, 255, 0))
+    ImageDraw.Draw(ring).ellipse((0, 0, d + 11, d + 11), fill=(255, 255, 255, 255))
+    bg.paste(ring, ((W - d - 12) // 2, (H - d - 12) // 2), ring)
+    bg.paste(lg, ((W - d) // 2, (H - d) // 2), lg)
+    bg.save(sp)
+print('✔ আইকন ও স্প্ল্যাশ তৈরি হয়েছে')

@@ -42,6 +42,12 @@ publicRouter.get('/home', async (req, res) => {
   });
 });
 
+publicRouter.get('/classes', async (req, res) => {
+  const { rows } = await query('SELECT id, name FROM classes ORDER BY order_no, id');
+  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+  res.json({ classes: rows });
+});
+
 publicRouter.get('/notices', async (req, res) => {
   const { rows } = await query('SELECT id, title, body, category, created_at FROM notices ORDER BY created_at DESC LIMIT 30');
   res.set('Cache-Control', 'public, max-age=30');
@@ -122,4 +128,4 @@ adminRouter.delete('/:id(\\d+)', async (req, res) => {
   res.json({ ok: true });
 });
 
-module.exports = { publicRouter, adminRouter };
+module.exports = { publicRouter, adminRouter, parseImage };

@@ -3,18 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b3d91">
+  <meta name="theme-color" content="#0e2f8f">
   <meta name="robots" content="noindex,nofollow">
   <title>অ্যাডমিন প্যানেল — ফুলজান আদর্শ বিদ্যালয়</title>
   <link rel="icon" href="/assets/logo.jpg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="preload" href="/fonts/hind-siliguri-bengali-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/hind-siliguri-bengali-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <style>
+    /* স্প্ল্যাশ: CSS ফাইল আসার আগেই দেখানোর জন্য এখানেই */
+    html,body{margin:0;background:#0e2f8f}
+    #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#2a63ee 0%,#0e2f8f 55%,#0a2166 100%);color:#fff;font-family:system-ui,sans-serif}
+    #splash img{width:108px;height:108px;border-radius:50%;background:#fff;object-fit:cover;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  </style>
+  <link rel="stylesheet" href="/css/app.css?v=4">
 </head>
 <body>
+    <div id="splash" aria-hidden="true"><img src="/assets/logo.jpg" alt=""><div class="sn">ফুলজান আদর্শ বিদ্যালয়</div><div class="st">শিক্ষাই আলো</div><div class="bar"><i></i></div></div>
   <div id="app"></div>
-  <script src="/js/common.js"></script>
-  <script src="/js/admin.js"></script>
+  <script src="/js/icons.js?v=4" defer></script>
+  <script src="/js/common.js?v=4" defer></script>
+  <script src="/js/admin.js?v=4" defer></script>
 </body>
 </html>
