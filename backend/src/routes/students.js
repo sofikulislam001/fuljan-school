@@ -1,6 +1,6 @@
 const express = require('express');
 const { query, log } = require('../db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requireRole, requirePerm } = require('../middleware/auth');
 const { normPhone, toInt } = require('../phone');
 const { parseImage } = require('./media');
 
@@ -12,7 +12,7 @@ const COLS = `s.id, s.name, s.gender, s.dob, s.roll, s.class_id, s.father_name, 
   s.present_address, s.status, c.name AS class_name, (s.photo_data IS NOT NULL) AS has_photo`;
 
 // তালিকা (অ্যাডমিন ও শিক্ষক দেখতে পারেন)
-router.get('/', requireRole('admin', 'teacher'), async (req, res) => {
+router.get('/', requirePerm('students'), async (req, res) => {
   const params = []; const where = [];
   const cid = toInt(req.query.class_id);
   if (cid) { params.push(cid); where.push(`s.class_id=$${params.length}`); }
@@ -24,7 +24,7 @@ router.get('/', requireRole('admin', 'teacher'), async (req, res) => {
   res.json({ students: rows });
 });
 
-router.get('/:id(\\d+)/photo', requireRole('admin', 'teacher'), async (req, res) => {
+router.get('/:id(\\d+)/photo', requirePerm('students'), async (req, res) => {
   const { rows } = await query('SELECT photo_data, photo_mime FROM students WHERE id=$1', [req.params.id]);
   if (!rows[0] || !rows[0].photo_data) return res.status(404).end();
   res.set({ 'Content-Type': rows[0].photo_mime, 'Cache-Control': 'private, max-age=300' });

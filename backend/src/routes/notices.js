@@ -1,10 +1,10 @@
 const express = require('express');
 const { query, log } = require('../db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requireRole, requirePerm } = require('../middleware/auth');
 
 const CATS = ['general', 'exam', 'admission', 'holiday', 'urgent'];
 const router = express.Router();
-router.use(requireAuth, requireRole('admin', 'teacher'));
+router.use(requireAuth, requirePerm('notices'));
 const clean = (v, m) => (v == null ? null : String(v).trim().slice(0, m) || null);
 
 router.get('/', async (req, res) => {

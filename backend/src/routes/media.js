@@ -1,6 +1,6 @@
 const express = require('express');
 const { query, log } = require('../db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requireRole, requirePerm } = require('../middleware/auth');
 
 const KINDS = ['banner', 'gallery'];
 const MAX_BYTES = 1_500_000; // ক্লায়েন্ট আগেই ছোট করে (সাধারণত ১০০–৩০০ KB)
@@ -64,7 +64,7 @@ publicRouter.get('/media/:id(\\d+)', async (req, res) => {
 
 // ================= অ্যাডমিন =================
 const adminRouter = express.Router();
-adminRouter.use(requireAuth, requireRole('admin'));
+adminRouter.use(requireAuth, requirePerm('media'));
 
 adminRouter.get('/', async (req, res) => {
   const { rows } = await query('SELECT id, kind, title, caption, size, sort_order, active, created_at FROM media ORDER BY kind, sort_order, id DESC');

@@ -30,8 +30,10 @@
   function ticker() {
     const list = (home && home.notices) || [];
     if (!list.length) return null;
-    const items = list.map((n) => h('span', { class: 'tk-i' + (n.category === 'urgent' ? ' urg' : '') }, ic('megaphone'), n.title));
-    const dur = Math.max(14, list.reduce((a, n) => a + n.title.length, 0) * 0.32);
+    const chars = list.reduce((a, n) => a + n.title.length, 0);
+    const reps = Math.max(1, Math.ceil(90 / Math.max(1, chars)));   // কম নোটিশ হলেও টিকার ভরা থাকে
+    const items = Array.from({ length: reps }, () => list).flat().map((n) => h('span', { class: 'tk-i' + (n.category === 'urgent' ? ' urg' : '') }, ic('megaphone'), n.title));
+    const dur = Math.max(14, chars * reps * 0.32);
     const track = h('div', { class: 'tk-track', style: `animation-duration:${dur}s` }, items, items.map((x) => x.cloneNode(true)));
     return h('a', { class: 'ticker', href: '#/notices', 'aria-label': 'সর্বশেষ নোটিশ' }, h('span', { class: 'tk-l' }, h('i', { class: 'live' }), 'নোটিশ'), h('div', { class: 'tk-w' }, track));
   }

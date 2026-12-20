@@ -1,10 +1,10 @@
 const express = require('express');
 const { query, log } = require('../db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requireRole, requirePerm } = require('../middleware/auth');
 const { toInt } = require('../phone');
 
 const router = express.Router();
-router.use(requireAuth, requireRole('admin', 'teacher'));
+router.use(requireAuth, requirePerm('attendance'));
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 
 // শ্রেণি + তারিখ অনুযায়ী শিক্ষার্থী ও সেদিনের উপস্থিতি

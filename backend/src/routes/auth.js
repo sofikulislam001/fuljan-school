@@ -20,7 +20,7 @@ const limiter = rateLimit({
 
 const publicUser = (u) => ({
   id: u.id, role: u.role, username: u.username, name: u.name,
-  student_id: u.student_id, teacher_id: u.teacher_id,
+  student_id: u.student_id, teacher_id: u.teacher_id, permissions: u.permissions || [],
 });
 
 // লগইন: role + username + password

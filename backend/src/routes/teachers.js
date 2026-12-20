@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { query, log } = require('../db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth, requireRole, PERMS } = require('../middleware/auth');
 const { normPhone } = require('../phone');
 const { parseImage } = require('./media');
 
@@ -29,7 +29,7 @@ router.use(requireAuth, requireRole('admin'));
 
 router.get('/', async (req, res) => {
   const { rows } = await query(`SELECT t.id, t.name, t.designation, t.subject, t.qualification, t.phone, t.email, t.address, t.active, t.sort_order,
-      (t.photo_data IS NOT NULL) AS has_photo, u.username FROM teachers t LEFT JOIN users u ON u.teacher_id=t.id AND u.role='teacher' ORDER BY t.sort_order, t.id`);
+      (t.photo_data IS NOT NULL) AS has_photo, u.username, coalesce(u.permissions,'[]'::jsonb) AS permissions FROM teachers t LEFT JOIN users u ON u.teacher_id=t.id AND u.role='teacher' ORDER BY t.sort_order, t.id`);
   res.json({ teachers: rows });
 });
 router.get('/:id(\\d+)/photo', async (req, res) => {
@@ -45,6 +45,7 @@ function read(b) {
   return { name, phone, designation: clean(b.designation, 100), subject: clean(b.subject, 100), qualification: clean(b.qualification, 150),
     email: clean(b.email, 120), address: clean(b.address, 250), active: b.active !== false };
 }
+const perms = (b) => JSON.stringify((Array.isArray(b.permissions) ? b.permissions : []).filter((k) => PERMS.includes(k)));
 function photo(b) {
   if (b.photo === undefined) return null;
   if (b.photo === '') return { clear: true };
@@ -55,7 +56,7 @@ async function makeLogin(teacherId, name, b) {
   const username = String(b.username).trim().toLowerCase();
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw bad('ইউজারনেম ৩-৩০ অক্ষরের ইংরেজি হতে হবে (a-z, 0-9, . _ -)');
   if (!b.password || String(b.password).length < 6) throw bad('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন');
-  await query("INSERT INTO users (role, username, password_hash, name, teacher_id) VALUES ('teacher',$1,$2,$3,$4)", [username, await bcrypt.hash(String(b.password), 10), name, teacherId])
+  await query("INSERT INTO users (role, username, password_hash, name, teacher_id, permissions) VALUES ('teacher',$1,$2,$3,$4,$5::jsonb)", [username, await bcrypt.hash(String(b.password), 10), name, teacherId, perms(b)])
     .catch((e) => { throw e.code === '23505' ? bad('এই ইউজারনেম আগে থেকেই আছে') : e; });
 }
 
@@ -80,7 +81,7 @@ router.patch('/:id(\\d+)', async (req, res) => {
     if (ph) { vals.push(ph.clear ? null : ph.buf, ph.clear ? null : ph.mime); sql += `, photo_data=$${vals.length - 1}, photo_mime=$${vals.length}`; }
     const r = await query(sql + ' WHERE id=$1 RETURNING id', vals);
     if (!r.rows[0]) return res.status(404).json({ error: 'শিক্ষক পাওয়া যায়নি' });
-    await query("UPDATE users SET name=$2, active=$3 WHERE teacher_id=$1 AND role='teacher'", [req.params.id, d.name, d.active]);
+    await query("UPDATE users SET name=$2, active=$3, permissions=$4::jsonb WHERE teacher_id=$1 AND role='teacher'", [req.params.id, d.name, d.active, perms(req.body)]);
     const hasLogin = (await query("SELECT 1 FROM users WHERE teacher_id=$1 AND role='teacher'", [req.params.id])).rowCount;
     if (!hasLogin) await makeLogin(req.params.id, d.name, req.body);
     else if (req.body.password) {

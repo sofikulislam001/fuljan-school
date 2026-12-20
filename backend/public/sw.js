@@ -1,5 +1,5 @@
 /* সার্ভিস ওয়ার্কার: অ্যাপ দ্রুত খোলার জন্য ক্যাশ। নতুন ডিপ্লয়ের পরের বার খোলায় আপডেট চলে আসে (stale-while-revalidate)। */
-const V = 'fa-v6';
+const V = 'fa-v7';
 const STATIC = /\.(?:js|css|woff2|jpg|png|webmanifest)$/;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(

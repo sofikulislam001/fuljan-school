@@ -26,11 +26,11 @@
   // ================= কাঠামো =================
   const NAV = [
     { id: 'dashboard', icon: 'layout-dashboard', label: 'ড্যাশবোর্ড' },
-    { id: 'students', icon: 'graduation-cap', label: 'শিক্ষার্থী' },
-    { id: 'attendance', icon: 'calendar-check', label: 'উপস্থিতি' },
-    { id: 'notices', icon: 'megaphone', label: 'নোটিশ' },
+    { id: 'students', icon: 'graduation-cap', label: 'শিক্ষার্থী', perm: 'students' },
+    { id: 'attendance', icon: 'calendar-check', label: 'উপস্থিতি', perm: 'attendance' },
+    { id: 'notices', icon: 'megaphone', label: 'নোটিশ', perm: 'notices' },
     { id: 'teachers', icon: 'users', label: 'শিক্ষক', admin: true },
-    { id: 'media', icon: 'images', label: 'ব্যানার ও ছবি', admin: true },
+    { id: 'media', icon: 'images', label: 'ব্যানার ও ছবি', perm: 'media' },
     { id: 'school', icon: 'school', label: 'স্কুলের তথ্য', admin: true },
     { id: 'admission', icon: 'notebook-pen', label: 'ভর্তি', soon: true },
     { id: 'exams', icon: 'chart-column', label: 'পরীক্ষা ও ফলাফল', soon: true },
@@ -39,10 +39,12 @@
     { id: 'fees', icon: 'wallet', label: 'ফি ও হিসাব', soon: true },
     { id: 'account', icon: 'settings', label: 'আমার অ্যাকাউন্ট' },
   ];
-  const BOTTOM = ['dashboard', 'students', 'attendance', 'notices'];
+  const PERM_BN = { students: 'শিক্ষার্থীর তালিকা দেখা', attendance: 'উপস্থিতি নেওয়া', notices: 'নোটিশ দেওয়া', media: 'ব্যানার ও ছবি' };
+  const visible = (n) => !n.soon && (n.admin ? me.role === 'admin' : n.perm ? (me.role === 'admin' || (me.permissions || []).includes(n.perm)) : true);
+  const BOTTOM = ['dashboard', 'students', 'attendance', 'notices', 'media'];
 
   function shell(page, body) {
-    const items = NAV.filter((n) => me.role === 'admin' || !n.admin);
+    const items = NAV.filter((n) => n.soon ? me.role === 'admin' : visible(n));
     const title = (NAV.find((n) => n.id === page) || {}).label || '';
     const side = h('aside', { class: 'sidebar' },
       h('div', { class: 'brand' }, h('img', { src: LOGO, alt: '' }), h('div', {}, h('b', {}, SCHOOL), h('small', {}, ROLE_BN[me.role] + ' প্যানেল'))),
@@ -52,9 +54,9 @@
     const top = h('header', { class: 'topbar' },
       h('img', { src: LOGO, alt: '' }), h('div', { class: 't' }, title || SCHOOL), h('span', { class: 'who' }, me.name),
       h('button', { onclick: () => { api.store.token = null; me = null; showLogin(); } }, ic('log-out'), 'লগআউট'));
-    const bottom = h('nav', { class: 'bottomnav admin-bottom' }, BOTTOM.map((id) => NAV.find((x) => x.id === id)).filter((n) => me.role === 'admin' || !n.admin)
+    const bottom = h('nav', { class: 'bottomnav admin-bottom' }, BOTTOM.map((id) => NAV.find((x) => x.id === id)).filter(visible).slice(0, 4)
       .map((n) => h('a', { href: '#/' + n.id, class: n.id === page ? 'active' : '' }, ic(n.icon), n.label)),
-      h('a', { href: '#/more', class: BOTTOM.includes(page) ? '' : 'active', onclick: (e) => { e.preventDefault(); moreSheet(items); } }, ic('layers'), 'আরও'));
+      h('a', { href: '#/more', class: NAV.filter((x) => BOTTOM.includes(x.id)).filter(visible).slice(0, 4).some((x) => x.id === page) ? '' : 'active', onclick: (e) => { e.preventDefault(); moreSheet(items); } }, ic('layers'), 'আরও'));
     mount(h('div', { class: 'shell' }, side, h('div', { class: 'main' }, top, h('main', { class: 'content page-in' }, body)), bottom));
   }
   function moreSheet(items) {
@@ -68,8 +70,10 @@
   const stat = (n, l, icn, c) => h('div', { class: 'stat' }, h('span', { class: 'si ' + c }, ic(icn)), h('div', {}, h('div', { class: 'n' }, n), h('div', { class: 'l' }, l)));
   async function pageDashboard() {
     if (me.role !== 'admin') {
-      return shell('dashboard', h('div', {}, h('h2', { class: 'page' }, 'স্বাগতম, ' + me.name),
-        h('div', { class: 'card' }, 'আপনার শিক্ষক প্যানেলের ফিচারগুলো পরের ধাপগুলোতে যুক্ত হবে।')));
+      const tools = NAV.filter((n) => n.perm && visible(n));
+      return shell('dashboard', h('div', {}, h('h2', { class: 'page' }, ic('layout-dashboard'), 'স্বাগতম, ' + me.name),
+        tools.length ? h('div', { class: 'moregrid' }, tools.map((n) => h('a', { class: 'mi', href: '#/' + n.id }, ic(n.icon), n.label)))
+          : h('div', { class: 'card empty' }, 'এখনো কোনো টুলের অনুমতি দেওয়া হয়নি। অ্যাডমিনকে জানান।')));
     }
     shell('dashboard', loading());
     const d = await api('/dashboard');
@@ -349,6 +353,8 @@
     if (t && t.username) uname.disabled = true;
     const pass = h('input', { class: 'in', type: 'password', placeholder: t && t.username ? 'নতুন পাসওয়ার্ড (বদলাতে চাইলে)' : 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)', autocomplete: 'new-password' });
     let photo;
+    const cur = new Set(t ? (t.permissions || []) : ['attendance']);
+    const permBoxes = Object.entries(PERM_BN).map(([k, l]) => { const cb = h('input', { type: 'checkbox', value: k }); cb.checked = cur.has(k); return h('label', { class: 'permrow' }, cb, h('span', {}, l)); });
     const av = h('div', { class: 'avatar' }, ic('user-round'));
     if (t && t.has_photo) { const im = h('img', { alt: '' }); av.replaceChildren(im); api.img(im, `/teachers/${t.id}/photo`); }
     const file = h('input', { type: 'file', accept: 'image/*', class: 'hidden', onchange: async () => { try { photo = await compressImage(file.files[0], 480, 0.8); av.replaceChildren(h('img', { src: photo, alt: '' })); } catch (e) { msg.set(e.message); } } });
@@ -356,7 +362,7 @@
     const save = h('button', { class: 'btn block', type: 'submit' }, ic('check'), t ? 'সংরক্ষণ' : 'শিক্ষক যোগ করুন');
     const form = h('form', { onsubmit: async (e) => {
       e.preventDefault(); msg.set(''); save.disabled = true;
-      const body = { name: name.value, designation: desig.value, subject: subj.value, qualification: qual.value, phone: phone.value, email: email.value, address: addr.value, active: active.value === '1', password: pass.value };
+      const body = { name: name.value, designation: desig.value, subject: subj.value, qualification: qual.value, phone: phone.value, email: email.value, address: addr.value, active: active.value === '1', password: pass.value, permissions: permBoxes.map((l) => l.firstChild).filter((c) => c.checked).map((c) => c.value) };
       if (!(t && t.username)) body.username = uname.value;
       if (photo !== undefined) body.photo = photo;
       try { await api(t ? '/teachers/' + t.id : '/teachers', { method: t ? 'PATCH' : 'POST', body }); bg.close(); pageTeachers(); }
@@ -366,7 +372,9 @@
         t && t.has_photo ? h('button', { type: 'button', class: 'btn danger sm', onclick: () => { photo = ''; av.replaceChildren(ic('user-round')); } }, ic('trash-2'), 'ছবি সরান') : null), file),
       L('নাম *', name), L('পদবি', desig), h('div', { class: 'row2' }, L('বিষয়', subj), L('অবস্থা', active)), L('শিক্ষাগত যোগ্যতা', qual), L('মোবাইল (গোপন থাকে)', phone), L('ইমেইল', email), L('ঠিকানা', addr),
       h('h3', { style: 'margin:18px 0 0;font-size:16px;display:flex;gap:8px;align-items:center' }, ic('key-round'), 'অ্যাডমিন প্যানেলে লগইন (ঐচ্ছিক)'),
-      h('div', { class: 'empty', style: 'font-size:13px' }, 'দিলে শিক্ষক নিজে উপস্থিতি নিতে ও নোটিশ দিতে পারবেন।'), L('ইউজারনেম', uname), L('পাসওয়ার্ড', pass), save, msg);
+      h('div', { class: 'empty', style: 'font-size:13px' }, 'ইউজারনেম-পাসওয়ার্ড দিলে শিক্ষক /admin-এ ঢুকতে পারবেন, তবে নিচে যে টুলগুলো টিক দেবেন শুধু সেগুলোই পাবেন।'), L('ইউজারনেম', uname), L('পাসওয়ার্ড', pass),
+      h('h3', { style: 'margin:18px 0 6px;font-size:16px;display:flex;gap:8px;align-items:center' }, ic('shield-check'), 'কোন কোন টুল ব্যবহার করতে পারবেন'),
+      h('div', { class: 'permbox' }, permBoxes), save, msg);
     if (t) form.append(h('button', { type: 'button', class: 'btn danger block', onclick: async () => { if (!confirm(`"${t.name}" কে মুছে ফেলবেন?`)) return; try { await api('/teachers/' + t.id, { method: 'DELETE' }); bg.close(); pageTeachers(); } catch (e) { msg.set(e.message); } } }, ic('trash-2'), 'মুছে ফেলুন'));
     const bg = sheet(t ? 'শিক্ষকের তথ্য' : 'নতুন শিক্ষক', form);
   }
@@ -393,11 +401,11 @@
     const page = location.hash.replace('#/', '') || 'dashboard';
     try {
       if (page === 'account') pageAccount();
-      else if (page === 'students') await pageStudents();
-      else if (page === 'attendance') await pageAttendance();
-      else if (page === 'notices') await pageNotices();
+      else if (page === 'students' && visible({ perm: 'students' })) await pageStudents();
+      else if (page === 'attendance' && visible({ perm: 'attendance' })) await pageAttendance();
+      else if (page === 'notices' && visible({ perm: 'notices' })) await pageNotices();
       else if (page === 'teachers' && me.role === 'admin') await pageTeachers();
-      else if (page === 'media' && me.role === 'admin') await pageMedia();
+      else if (page === 'media' && visible({ perm: 'media' })) await pageMedia();
       else if (page === 'school' && me.role === 'admin') await pageSchool();
       else await pageDashboard();
     } catch (e) { if (e.message !== 'unauthorized') shell('dashboard', h('div', { class: 'msg err' }, e.message)); }

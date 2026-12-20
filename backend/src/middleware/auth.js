@@ -35,4 +35,13 @@ async function requireAuth(req, res, next) {
 const requireRole = (...roles) => (req, res, next) =>
   roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'এই কাজের অনুমতি নেই' });
 
-module.exports = { sign, requireAuth, requireRole };
+// শিক্ষকের জন্য অ্যাডমিনের দেওয়া টুল-অনুমতি (admin সবকিছু পারে)
+const PERMS = ['students', 'attendance', 'notices', 'media'];
+const requirePerm = (key) => (req, res, next) => {
+  const u = req.user;
+  if (u.role === 'admin') return next();
+  if (u.role === 'teacher' && Array.isArray(u.permissions) && u.permissions.includes(key)) return next();
+  return res.status(403).json({ error: 'এই টুল ব্যবহারের অনুমতি আপনাকে দেওয়া হয়নি' });
+};
+
+module.exports = { sign, requireAuth, requireRole, requirePerm, PERMS };
